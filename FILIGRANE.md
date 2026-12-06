@@ -1,9 +1,9 @@
 # niri for Filigrane
 
-This fork carries two patches on top of the niri release that Void Linux ships. It is built as the `fili-niri` package
+This fork carries three patches on top of the niri release that Void Linux ships. It is built as the `fili-niri` package
 of [Filigrane](https://github.com/filigrane-os/filigrane) (`distro/niri/`), which replaces Void's `niri` package.
 It is not a general-purpose fork. The CRTC patch exists only until niri fixes the bug below; the gap-resize patch is a
-Filigrane feature that stays.
+Filigrane feature that stays, and the virtual-output patch stays until niri merges its upstream pull request.
 
 ## The bug
 
@@ -28,6 +28,14 @@ releases that predate it.
 
 The patch was written with the help of an AI assistant and tested on a T2 MacBook with a three-monitor dock. It is
 not proposed upstream: niri's [CONTRIBUTING.md](CONTRIBUTING.md) does not accept LLM-written code.
+
+### Virtual outputs
+
+Upstream pull request [niri-wm/niri#3800](https://github.com/niri-wm/niri/pull/3800) by willybarret, ported onto the
+release tag (conflicts resolved, `max_bpc` and the winit GBM device dropped because v26.04 lacks them). It adds
+`niri msg create-virtual-output` / `remove-virtual-output` and the `create-virtual` flag of an `output` block; see
+[docs/wiki/Virtual-Outputs.md](docs/wiki/Virtual-Outputs.md). Filigrane uses it for `fili-sidecar` (a tablet or a
+laptop as an extended display). Drop the commit once the pull request is merged in a niri release.
 
 ## Updates
 
