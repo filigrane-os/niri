@@ -261,6 +261,9 @@ pub struct Niri {
     // When false, we're idling with monitors powered off.
     pub monitors_active: bool,
 
+    // Whether to clean up the renderer cache at the end of this event loop iteration.
+    pub cleanup_renderer_cache: bool,
+
     /// Whether the laptop lid is closed.
     ///
     /// Libinput guarantees that the lid switch starts in open state, and if it was closed during
@@ -834,6 +837,12 @@ impl State {
 
         #[cfg(feature = "dbus")]
         self.niri.update_locked_hint();
+
+        // Clean up the renderer cache after everything else.
+        if self.niri.cleanup_renderer_cache {
+            self.niri.cleanup_renderer_cache = false;
+            self.backend.cleanup_texture_cache();
+        }
 
         // Clear the time so it's fetched afresh next iteration.
         self.niri.clock.clear();
@@ -2491,6 +2500,13 @@ impl Niri {
                 Timer::from_duration(Duration::from_secs(1)),
                 |_, _, state| {
                     state.niri.send_frame_callbacks_on_fallback_timer();
+
+                    // Let's also clean up the texture cache here so DMA-BUFs don't build up
+                    // when some client keeps making new ones. Normally the cleanup runs during
+                    // rendering, but if there's no rendering for a while (for example, the monitors
+                    // are powered off), then buffers start building up.
+                    state.niri.cleanup_renderer_cache = true;
+
                     TimeoutAction::ToDuration(Duration::from_secs(1))
                 },
             )
@@ -2574,6 +2590,7 @@ impl Niri {
             blocker_cleared_tx,
             blocker_cleared_rx,
             monitors_active: true,
+            cleanup_renderer_cache: false,
             is_lid_closed: false,
 
             devices: HashSet::new(),

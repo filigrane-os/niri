@@ -32,7 +32,7 @@ use smithay::backend::libinput::{LibinputInputBackend, LibinputSessionInterface}
 use smithay::backend::renderer::gles::GlesRenderer;
 use smithay::backend::renderer::multigpu::gbm::GbmGlesBackend;
 use smithay::backend::renderer::multigpu::{GpuManager, MultiFrame, MultiRenderer};
-use smithay::backend::renderer::{DebugFlags, ImportDma, ImportEgl, RendererSuper};
+use smithay::backend::renderer::{DebugFlags, ImportDma, ImportEgl, Renderer, RendererSuper};
 use smithay::backend::session::libseat::LibSeatSession;
 use smithay::backend::session::{Event as SessionEvent, Session};
 use smithay::backend::udev::{self, UdevBackend, UdevEvent};
@@ -2209,6 +2209,21 @@ impl Tty {
             surface,
         ) {
             warn!("error doing early import: {err:?}");
+        }
+    }
+
+    pub fn cleanup_texture_cache(&mut self) {
+        // Buffers are always imported on the primary GPU.
+        let mut renderer = match self.gpu_manager.single_renderer(&self.primary_render_node) {
+            Ok(renderer) => renderer,
+            Err(err) => {
+                debug!("error creating renderer for primary GPU: {err:?}");
+                return;
+            }
+        };
+
+        if let Err(err) = renderer.cleanup_texture_cache() {
+            warn!("error cleaning up renderer cache: {err:?}");
         }
     }
 

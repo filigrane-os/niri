@@ -1,6 +1,6 @@
 # niri for Filigrane
 
-This fork carries four patches on top of the niri release that Void Linux ships. It is built as the `fili-niri` package
+This fork carries five patches on top of the niri release that Void Linux ships. It is built as the `fili-niri` package
 of [Filigrane](https://github.com/filigrane-os/filigrane) (`distro/niri/`), which replaces Void's `niri` package.
 It is not a general-purpose fork. The CRTC patch exists only until niri fixes the bug below; the gap-resize patch is a
 Filigrane feature that stays, and the virtual-output patch stays until niri merges its upstream pull request.
@@ -44,10 +44,12 @@ the monitors off nothing is rendered, while windows still get a frame callback e
 every frame (27 MB/s measured with four terminals and three bars, 37 GB in half an hour) until the monitors were on
 again. The patch skips the early import while the monitors are off; the next render imports what is missing.
 
-Upstream issue: [niri-wm/niri#3295](https://github.com/niri-wm/niri/issues/3295), fixed after v26.04 by a5920c9c, which
-cleans the renderer cache every second. That fix targets DMA-BUFs; the frames measured here are most likely
-shared-memory buffers, and it has not been tested on them. With the next niri release, measure without this patch and
-drop it if the memory stays flat.
+That covers the import at commit. A DMA-BUF is also imported when a client creates it, and that texture stays in the
+renderer cache until a render cleans it. The upstream fix of
+[niri-wm/niri#3295](https://github.com/niri-wm/niri/issues/3295) (a5920c9c, after v26.04) cleans the cache every second;
+it is ported here, through the primary renderer because the Smithay of v26.04 has no `GpuManager::cleanup_texture_cache`.
+Drop the port with the next niri release, and measure without the early import patch: drop it too if the memory stays
+flat.
 
 ## Updates
 
