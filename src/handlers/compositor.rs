@@ -60,7 +60,13 @@ impl CompositorHandler for State {
         trace!("commit");
 
         on_commit_buffer_handler::<Self>(surface);
-        self.backend.early_import(surface);
+
+        // Nothing is rendered while the monitors are off, so nothing flushes the uploads of an early
+        // import: the driver would keep a copy of every frame of every client until they are on again.
+        // The next render imports whatever is missing.
+        if self.niri.monitors_active {
+            self.backend.early_import(surface);
+        }
 
         let mut root_surface = surface.clone();
         while let Some(parent) = get_parent(&root_surface) {
