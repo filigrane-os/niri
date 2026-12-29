@@ -42,6 +42,8 @@ pub struct Client {
     pub qh: QueueHandle<State>,
     pub display: WlDisplay,
     pub state: State,
+    /// Leaves its events unread, like an application that hangs.
+    pub hung: bool,
 }
 
 pub struct State {
@@ -192,10 +194,15 @@ impl Client {
             qh,
             display,
             state,
+            hung: false,
         }
     }
 
     pub fn dispatch(&mut self) {
+        if self.hung {
+            return;
+        }
+
         self.event_loop
             .dispatch(Duration::ZERO, &mut self.state)
             .unwrap();

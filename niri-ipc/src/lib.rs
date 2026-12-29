@@ -138,6 +138,11 @@ pub enum Request {
     OverviewState,
     /// Request information about screencasts.
     Casts,
+    /// Request the ids of the windows whose application no longer responds.
+    ///
+    /// Every application is pinged; the reply comes as soon as all have answered, or after two
+    /// seconds.
+    UnresponsiveWindows,
 }
 
 /// Reply from niri to client.
@@ -186,6 +191,8 @@ pub enum Response {
     OverviewState(Overview),
     /// Information about screencasts.
     Casts(Vec<Cast>),
+    /// Ids of the windows whose application no longer responds.
+    UnresponsiveWindows(Vec<u64>),
 }
 
 /// Overview information.

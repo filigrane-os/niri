@@ -5,6 +5,7 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use std::{env, io, process};
 
 use anyhow::Context;
@@ -25,6 +26,7 @@ use smithay::input::pointer::{
     CursorIcon, CursorImageStatus, Focus, GrabStartData as PointerGrabStartData,
 };
 use smithay::reexports::calloop::generic::Generic;
+use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay::reexports::calloop::{Interest, LoopHandle, Mode, PostAction};
 use smithay::reexports::rustix::fs::unlink;
 use smithay::utils::SERIAL_COUNTER;
@@ -327,6 +329,26 @@ async fn process(ctx: &ClientCtx, request: Request) -> Reply {
             let result = rx.recv().await;
             let layers = result.map_err(|_| String::from("error getting layers info"))?;
             Response::Layers(layers)
+        }
+        Request::UnresponsiveWindows => {
+            let (tx, rx) = async_channel::bounded(1);
+            ctx.event_loop.insert_idle(move |state| {
+                state.niri.ping_windows(Instant::now());
+
+                let period = Duration::from_millis(50);
+                let timer = Timer::from_duration(period);
+                let check = move |_, _: &mut (), state: &mut State| {
+                    let Some(ids) = state.niri.unresponsive_windows(Instant::now()) else {
+                        return TimeoutAction::ToDuration(period);
+                    };
+                    let _ = tx.try_send(ids);
+                    TimeoutAction::Drop
+                };
+                state.niri.event_loop.insert_source(timer, check).unwrap();
+            });
+            let result = rx.recv().await;
+            let ids = result.map_err(|_| String::from("error pinging the applications"))?;
+            Response::UnresponsiveWindows(ids)
         }
         Request::KeyboardLayouts => {
             let state = ctx.event_stream_state.borrow();

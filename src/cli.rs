@@ -132,6 +132,8 @@ pub enum Msg {
     OverviewState,
     /// List screencasts.
     Casts,
+    /// List the windows whose application no longer responds (takes up to two seconds).
+    UnresponsiveWindows,
 }
 
 #[derive(Clone, Debug, clap::ValueEnum)]

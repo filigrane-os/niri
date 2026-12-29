@@ -1,6 +1,6 @@
 # niri for Filigrane
 
-This fork carries five patches on top of the niri release that Void Linux ships. It is built as the `fili-niri` package
+This fork carries six patches on top of the niri release that Void Linux ships. It is built as the `fili-niri` package
 of [Filigrane](https://github.com/filigrane-os/filigrane) (`distro/niri/`), which replaces Void's `niri` package.
 It is not a general-purpose fork. The CRTC patch exists only until niri fixes the bug below; the gap-resize patch is a
 Filigrane feature that stays, and the virtual-output patch stays until niri merges its upstream pull request.
@@ -50,6 +50,13 @@ renderer cache until a render cleans it. The upstream fix of
 it is ported here, through the primary renderer because the Smithay of v26.04 has no `GpuManager::cleanup_texture_cache`.
 Drop the port with the next niri release, and measure without the early import patch: drop it too if the memory stays
 flat.
+
+### Applications that no longer respond
+
+`niri msg unresponsive-windows` (IPC request `UnresponsiveWindows`) sends an `xdg_wm_base` ping to the application of
+each window and lists the windows whose application has not answered after two seconds. Nothing is pinged unless asked.
+Filigrane's Force Quit window (`fili-force-quit`) uses it to show which application hangs. The patch was written with
+the help of an AI assistant, so it is not proposed upstream either.
 
 ## Updates
 

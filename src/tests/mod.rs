@@ -5,6 +5,7 @@ mod fixture;
 mod server;
 
 mod animations;
+mod client_ping;
 mod floating;
 mod fullscreen;
 mod layer_shell;
