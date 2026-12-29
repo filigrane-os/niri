@@ -136,6 +136,8 @@ pub enum Msg {
     Casts,
     /// Send a raw JSON request to the compositor, reading from stdin.
     RawRequest,
+    /// List the windows whose application no longer responds (takes up to two seconds).
+    UnresponsiveWindows,
 }
 
 #[derive(Clone, Debug, clap::ValueEnum)]

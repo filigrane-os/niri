@@ -69,6 +69,7 @@ pub fn handle_msg(mut msg: Msg, json: bool, print_request: bool) -> anyhow::Resu
                 .context("error reading from stdin")?;
             serde_json::from_slice(&buf).context("error parsing request JSON from stdin")?
         }
+        Msg::UnresponsiveWindows => Request::UnresponsiveWindows,
     };
 
     if print_request {
@@ -582,6 +583,24 @@ pub fn handle_msg(mut msg: Msg, json: bool, print_request: bool) -> anyhow::Resu
                 println!("Overview is open.");
             } else {
                 println!("Overview is closed.");
+            }
+        }
+        Msg::UnresponsiveWindows => {
+            let Response::UnresponsiveWindows(ids) = response else {
+                bail!("unexpected response: expected UnresponsiveWindows, got {response:?}");
+            };
+
+            if json {
+                let ids = serde_json::to_string(&ids).context("error formatting response")?;
+                println!("{ids}");
+                return Ok(());
+            }
+
+            if ids.is_empty() {
+                println!("Every application responds.");
+            }
+            for id in ids {
+                println!("Window ID {id}: not responding");
             }
         }
         Msg::Casts => {

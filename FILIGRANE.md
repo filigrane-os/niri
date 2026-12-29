@@ -1,6 +1,6 @@
 # niri for Filigrane
 
-This fork carries four patches on top of the niri release that Void Linux ships. It is built as the `fili-niri` package
+This fork carries five patches on top of the niri release that Void Linux ships. It is built as the `fili-niri` package
 of [Filigrane](https://github.com/filigrane-os/filigrane) (`distro/niri/`), which replaces Void's `niri` package.
 It is not a general-purpose fork. The CRTC patch exists only until niri fixes the bug below; the gap-resize patch is a
 Filigrane feature that stays, and the virtual-output patch stays until niri merges its upstream pull request.
@@ -32,7 +32,7 @@ not proposed upstream: niri's [CONTRIBUTING.md](CONTRIBUTING.md) does not accept
 ### Virtual outputs
 
 Upstream pull request [niri-wm/niri#3800](https://github.com/niri-wm/niri/pull/3800) by willybarret, ported onto the
-release tag (conflicts resolved, `max_bpc` and the winit GBM device dropped because v26.04 lacks them). It adds
+release tag (redraws paced by the estimated vblank timer, which niri 26.12 moved from the tty backend to `Niri`). It adds
 `niri msg create-virtual-output` / `remove-virtual-output` and the `create-virtual` flag of an `output` block; see
 [docs/wiki/Virtual-Outputs.md](docs/wiki/Virtual-Outputs.md). Filigrane uses it for `fili-sidecar` (a tablet or a
 laptop as an extended display). Drop the commit once the pull request is merged in a niri release.
@@ -44,10 +44,16 @@ the monitors off nothing is rendered, while windows still get a frame callback e
 every frame (27 MB/s measured with four terminals and three bars, 37 GB in half an hour) until the monitors were on
 again. The patch skips the early import while the monitors are off; the next render imports what is missing.
 
-Upstream issue: [niri-wm/niri#3295](https://github.com/niri-wm/niri/issues/3295), fixed after v26.04 by a5920c9c, which
-cleans the renderer cache every second. That fix targets DMA-BUFs; the frames measured here are most likely
-shared-memory buffers, and it has not been tested on them. With the next niri release, measure without this patch and
-drop it if the memory stays flat.
+That covers the import at commit. A DMA-BUF is also imported when a client creates it; niri 26.12 cleans that cache
+every second by itself ([niri-wm/niri#3295](https://github.com/niri-wm/niri/issues/3295), a5920c9c), so the port the fork
+carried on v26.04 is gone. Still to do: measure 26.12 without the early import patch, and drop it if the memory stays flat.
+
+### Applications that no longer respond
+
+`niri msg unresponsive-windows` (IPC request `UnresponsiveWindows`) sends an `xdg_wm_base` ping to the application of
+each window and lists the windows whose application has not answered after two seconds. Nothing is pinged unless asked.
+Filigrane's Force Quit window (`fili-force-quit`) uses it to show which application hangs. The patch was written with
+the help of an AI assistant, so it is not proposed upstream either.
 
 ## Updates
 

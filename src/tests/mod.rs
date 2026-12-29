@@ -7,6 +7,7 @@ mod test_input_backend;
 
 mod animations;
 mod binds;
+mod client_ping;
 mod floating;
 mod fullscreen;
 mod layer_shell;
